@@ -29,7 +29,8 @@ export function useDebateStream(debateId: string | null) {
   const connect = useCallback(() => {
     if (!debateId) return;
 
-    const es = new EventSource(`/api/debate/${debateId}/stream`);
+    const url = `/api/debate/${debateId}/stream`;
+    const es = new EventSource(url);
     eventSourceRef.current = es;
 
     es.onopen = () => {
@@ -108,11 +109,17 @@ export function useDebateStream(debateId: string | null) {
     };
 
     es.onerror = () => {
-      setState((prev) => ({
-        ...prev,
-        isConnected: false,
-        error: "Connection lost. Please refresh.",
-      }));
+      setState((prev) => {
+        // Don't show error if debate already completed (connection closed intentionally)
+        if (prev.status === "completed" || prev.status === "failed") {
+          return { ...prev, isConnected: false };
+        }
+        return {
+          ...prev,
+          isConnected: false,
+          error: "Connection lost. Please refresh.",
+        };
+      });
       es.close();
     };
   }, [debateId]);

@@ -25,37 +25,37 @@ export default function DebateStatusBar({ status, question }: DebateStatusBarPro
   const currentIndex = STATUS_ORDER.indexOf(status);
 
   return (
-    <div className="space-y-3">
-      <h1 className="text-lg font-semibold text-center text-foreground/90 max-w-2xl mx-auto">
+    <div className="space-y-4 text-center">
+      <h1 className="font-display text-2xl sm:text-3xl font-medium text-[#ededf3] tracking-wide leading-snug max-w-3xl mx-auto">
         "{question}"
       </h1>
 
-      <div className="flex items-center justify-center gap-1">
+      <div className="flex flex-wrap items-center justify-center gap-1.5 pt-1">
         {STATUS_STEPS.map((step, i) => {
           const stepIndex = STATUS_ORDER.indexOf(step.key);
           const isCompleted = currentIndex > stepIndex;
           const isActive = currentIndex === stepIndex;
 
           return (
-            <div key={step.key} className="flex items-center gap-1">
+            <div key={step.key} className="flex items-center gap-1.5">
               <div
                 className={cn(
-                  "flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-medium transition-all",
+                  "flex items-center gap-1.5 px-4 py-1.5 rounded-full text-xs font-medium transition-all duration-300",
                   isCompleted
-                    ? "bg-primary/20 text-primary"
+                    ? "bg-[#5266eb] text-white"
                     : isActive
-                    ? "bg-primary text-primary-foreground animate-pulse"
-                    : "bg-secondary text-muted-foreground"
+                    ? "bg-[#5266eb]/20 text-[#5266eb] font-semibold border border-[#5266eb]/40"
+                    : "bg-[#272735] text-[#c3c3cc] border border-[#70707d]/20"
                 )}
               >
-                {isCompleted && <span>✓</span>}
+                {isCompleted && <span className="text-[10px]">✓</span>}
                 {step.label}
               </div>
               {i < STATUS_STEPS.length - 1 && (
                 <div
                   className={cn(
-                    "h-px w-4 transition-colors",
-                    isCompleted ? "bg-primary" : "bg-border"
+                    "h-px w-3 transition-colors hidden sm:block",
+                    isCompleted ? "bg-[#5266eb]" : "bg-[#70707d]/30"
                   )}
                 />
               )}
@@ -66,3 +66,5 @@ export default function DebateStatusBar({ status, question }: DebateStatusBarPro
     </div>
   );
 }
+
+

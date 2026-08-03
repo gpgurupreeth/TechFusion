@@ -1,5 +1,4 @@
-import { useEffect, useRef } from "react";
-import * as d3 from "d3";
+import { useMemo } from "react";
 import { AGENT_CONFIGS, DEBATE_AGENTS } from "@/lib/agentConfig";
 import type { AgentOpinion, AgentRole } from "@/types/debate";
 
@@ -7,148 +6,225 @@ interface DebateGraphProps {
   opinions: AgentOpinion[];
 }
 
-interface GraphNode extends d3.SimulationNodeDatum {
-  id: AgentRole;
-  label: string;
-  emoji: string;
-  color: string;
-}
+// Circular layout positions for agents (angle in degrees, 0 = top)
+const AGENT_ANGLES: Record<AgentRole, number> = {
+  economy: 0,       // top
+  environment: 90,  // right
+  cost: 180,        // bottom
+  citizen: 270,     // left
+  moderator: 0,     // center
+};
 
-interface GraphLink extends d3.SimulationLinkDatum<GraphNode> {
-  source: AgentRole | GraphNode;
-  target: AgentRole | GraphNode;
+const STANCE_COLORS: Record<string, string> = {
+  for: "#34d399",     // emerald
+  against: "#f87171", // rose
+  neutral: "#fbbf24", // amber
+};
+
+function getCirclePos(angle: number, radius: number, cx: number, cy: number) {
+  const rad = (angle * Math.PI) / 180;
+  return {
+    x: cx + radius * Math.sin(rad),
+    y: cy - radius * Math.cos(rad),
+  };
 }
 
 export default function DebateGraph({ opinions }: DebateGraphProps) {
-  const svgRef = useRef<SVGSVGElement>(null);
+  const width = 480;
+  const height = 300;
+  const cx = width / 2;
+  const cy = height / 2;
+  const radius = 100;
 
-  useEffect(() => {
-    if (!svgRef.current || opinions.length === 0) return;
-
-    const svg = d3.select(svgRef.current);
-    svg.selectAll("*").remove();
-
-    const width = svgRef.current.clientWidth || 500;
-    const height = 300;
-
-    const nodes: GraphNode[] = [...DEBATE_AGENTS, "moderator" as AgentRole].map(
-      (role) => ({
+  // Compute node positions
+  const nodes = useMemo(() => {
+    const agentNodes = DEBATE_AGENTS.map((role) => {
+      const angle = AGENT_ANGLES[role];
+      const pos = getCirclePos(angle, radius, cx, cy);
+      const opinion = opinions.find((o) => o.agent === role);
+      return {
         id: role,
-        label: AGENT_CONFIGS[role].label,
+        x: pos.x,
+        y: pos.y,
         emoji: AGENT_CONFIGS[role].emoji,
-        color: AGENT_CONFIGS[role].textColor
-          .replace("text-", "")
-          .replace("-400", ""),
-      })
-    );
+        label: AGENT_CONFIGS[role].label.replace(" Agent", ""),
+        stance: opinion?.stance ?? "neutral",
+        confidence: opinion?.confidence ?? 0,
+        hasOpinion: !!opinion,
+      };
+    });
 
-    const links: GraphLink[] = [];
-    opinions.forEach((opinion) => {
-      opinion.influenced_by.forEach((source) => {
-        links.push({ source, target: opinion.agent });
-      });
-      // Moderator is influenced by all agents
-      if (opinion.agent !== "moderator") {
-        links.push({ source: opinion.agent, target: "moderator" });
+    return [
+      ...agentNodes,
+      {
+        id: "moderator" as AgentRole,
+        x: cx,
+        y: cy,
+        emoji: AGENT_CONFIGS.moderator.emoji,
+        label: "Moderator",
+        stance: "neutral",
+        confidence: 0,
+        hasOpinion: opinions.some((o) => o.agent === "moderator"),
+      },
+    ];
+  }, [opinions, cx, cy]);
+
+  // Compute edges
+  const edges = useMemo(() => {
+    const result: { from: typeof nodes[0]; to: typeof nodes[0]; type: "influence" | "moderator" }[] = [];
+
+    for (const opinion of opinions) {
+      const targetNode = nodes.find((n) => n.id === opinion.agent);
+      if (!targetNode) continue;
+
+      // Influence edges from other agents
+      for (const source of opinion.influenced_by) {
+        const sourceNode = nodes.find((n) => n.id === source);
+        if (sourceNode) {
+          result.push({ from: sourceNode, to: targetNode, type: "influence" });
+        }
       }
-    });
 
-    const simulation = d3
-      .forceSimulation<GraphNode>(nodes)
-      .force(
-        "link",
-        d3
-          .forceLink<GraphNode, GraphLink>(links)
-          .id((d) => d.id)
-          .distance(120)
-      )
-      .force("charge", d3.forceManyBody().strength(-200))
-      .force("center", d3.forceCenter(width / 2, height / 2));
+      // Agent → Moderator edge
+      if (opinion.agent !== "moderator") {
+        const modNode = nodes.find((n) => n.id === "moderator");
+        if (modNode) {
+          result.push({ from: targetNode, to: modNode, type: "moderator" });
+        }
+      }
+    }
 
-    // Arrow marker
-    svg
-      .append("defs")
-      .append("marker")
-      .attr("id", "arrow")
-      .attr("viewBox", "0 -5 10 10")
-      .attr("refX", 28)
-      .attr("refY", 0)
-      .attr("markerWidth", 6)
-      .attr("markerHeight", 6)
-      .attr("orient", "auto")
-      .append("path")
-      .attr("d", "M0,-5L10,0L0,5")
-      .attr("fill", "#6b7280");
-
-    const link = svg
-      .append("g")
-      .selectAll("line")
-      .data(links)
-      .join("line")
-      .attr("stroke", "#374151")
-      .attr("stroke-width", 1.5)
-      .attr("marker-end", "url(#arrow)");
-
-    const node = svg
-      .append("g")
-      .selectAll("g")
-      .data(nodes)
-      .join("g")
-      .attr("cursor", "pointer");
-
-    node
-      .append("circle")
-      .attr("r", 24)
-      .attr("fill", "#1e293b")
-      .attr("stroke", "#334155")
-      .attr("stroke-width", 2);
-
-    node
-      .append("text")
-      .attr("text-anchor", "middle")
-      .attr("dominant-baseline", "central")
-      .attr("font-size", "18px")
-      .text((d) => d.emoji);
-
-    node
-      .append("text")
-      .attr("text-anchor", "middle")
-      .attr("y", 36)
-      .attr("font-size", "10px")
-      .attr("fill", "#94a3b8")
-      .text((d) => AGENT_CONFIGS[d.id].label.replace(" Agent", ""));
-
-    simulation.on("tick", () => {
-      link
-        .attr("x1", (d) => (d.source as GraphNode).x ?? 0)
-        .attr("y1", (d) => (d.source as GraphNode).y ?? 0)
-        .attr("x2", (d) => (d.target as GraphNode).x ?? 0)
-        .attr("y2", (d) => (d.target as GraphNode).y ?? 0);
-
-      node.attr(
-        "transform",
-        (d) => `translate(${d.x ?? 0},${d.y ?? 0})`
-      );
-    });
-
-    return () => {
-      simulation.stop();
-    };
-  }, [opinions]);
+    return result;
+  }, [opinions, nodes]);
 
   if (opinions.length === 0) return null;
 
   return (
-    <div className="rounded-lg border border-border bg-card p-4">
-      <p className="text-xs text-muted-foreground mb-3 font-medium uppercase tracking-wide">
-        Argument Influence Graph
-      </p>
+    <div className="rounded-[12px] border border-[#70707d]/20 bg-[#1e1e2a] p-5 shadow-none">
+      <div className="flex items-center justify-between mb-3">
+        <p className="text-xs text-[#c3c3cc] font-medium uppercase tracking-wider">
+          Argument Influence Graph
+        </p>
+        <span className="text-[11px] text-[#c3c3cc]/60">Live vector interactions</span>
+      </div>
       <svg
-        ref={svgRef}
+        viewBox={`0 0 ${width} ${height}`}
         className="w-full"
-        height={300}
+        style={{ maxHeight: 300 }}
         aria-label="Argument influence graph showing connections between agents"
-      />
+      >
+        {/* Edges */}
+        <g>
+          {edges.map((edge, i) => {
+            const dx = edge.to.x - edge.from.x;
+            const dy = edge.to.y - edge.from.y;
+            const dist = Math.sqrt(dx * dx + dy * dy);
+            const shortenBy = 26;
+            const x1 = edge.from.x + (dx / dist) * shortenBy;
+            const y1 = edge.from.y + (dy / dist) * shortenBy;
+            const x2 = edge.to.x - (dx / dist) * shortenBy;
+            const y2 = edge.to.y - (dy / dist) * shortenBy;
+
+            if (edge.type === "influence") {
+              const midX = (x1 + x2) / 2;
+              const midY = (y1 + y2) / 2;
+              const perpX = (-dy / dist) * 15;
+              const perpY = (dx / dist) * 15;
+              const ctrlX = midX + perpX;
+              const ctrlY = midY + perpY;
+              return (
+                <path
+                  key={`edge-${i}`}
+                  d={`M ${x1} ${y1} Q ${ctrlX} ${ctrlY} ${x2} ${y2}`}
+                  fill="none"
+                  stroke="#5266eb"
+                  strokeWidth={1.5}
+                  strokeDasharray="4 3"
+                  opacity={0.8}
+                />
+              );
+            }
+            return (
+              <line
+                key={`edge-${i}`}
+                x1={x1}
+                y1={y1}
+                x2={x2}
+                y2={y2}
+                stroke="#70707d"
+                strokeWidth={1.5}
+                opacity={0.5}
+              />
+            );
+          })}
+        </g>
+
+        {/* Nodes */}
+        <g>
+          {nodes.map((node) => {
+            const isModerator = node.id === "moderator";
+            const fillColor = isModerator ? "#5266eb" : "#272735";
+            const strokeColor = isModerator ? "#ededf3" : STANCE_COLORS[node.stance];
+            const nodeRadius = isModerator ? 26 : 22;
+
+            return (
+              <g key={node.id} transform={`translate(${node.x}, ${node.y})`}>
+                {/* Outer glow for active nodes */}
+                {node.hasOpinion && !isModerator && (
+                  <circle
+                    r={nodeRadius + 4}
+                    fill="none"
+                    stroke={STANCE_COLORS[node.stance]}
+                    strokeWidth={1.5}
+                    opacity={0.4}
+                  />
+                )}
+                {/* Main circle */}
+                <circle
+                  r={nodeRadius}
+                  fill={fillColor}
+                  stroke={strokeColor}
+                  strokeWidth={isModerator ? 2 : 1.5}
+                />
+                {/* Emoji */}
+                <text
+                  textAnchor="middle"
+                  dominantBaseline="central"
+                  fontSize={isModerator ? "18px" : "15px"}
+                  style={{ pointerEvents: "none" }}
+                >
+                  {node.emoji}
+                </text>
+                {/* Label */}
+                <text
+                  textAnchor="middle"
+                  y={nodeRadius + 16}
+                  fontSize="11px"
+                  fontWeight="500"
+                  fill="#ededf3"
+                  style={{ pointerEvents: "none" }}
+                >
+                  {node.label}
+                </text>
+                {/* Stance badge */}
+                {!isModerator && node.hasOpinion && (
+                  <text
+                    textAnchor="middle"
+                    y={nodeRadius + 28}
+                    fontSize="9px"
+                    fontWeight="600"
+                    fill={STANCE_COLORS[node.stance]}
+                    style={{ pointerEvents: "none", textTransform: "uppercase" }}
+                  >
+                    {node.stance}
+                  </text>
+                )}
+              </g>
+            );
+          })}
+        </g>
+      </svg>
     </div>
   );
 }
+

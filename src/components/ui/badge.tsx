@@ -3,20 +3,20 @@ import { cva, type VariantProps } from "class-variance-authority";
 import { cn } from "@/lib/utils";
 
 const badgeVariants = cva(
-  "inline-flex items-center rounded-full border px-2.5 py-0.5 text-xs font-semibold transition-colors focus:outline-none focus:ring-2 focus:ring-ring focus:ring-offset-2",
+  "inline-flex items-center rounded-full px-3 py-1 text-xs font-medium transition-colors focus:outline-none focus:ring-2 focus:ring-[#5266eb]",
   {
     variants: {
       variant: {
         default:
-          "border-transparent bg-primary text-primary-foreground hover:bg-primary/80",
+          "border border-transparent bg-[#5266eb] text-white",
         secondary:
-          "border-transparent bg-secondary text-secondary-foreground hover:bg-secondary/80",
+          "border border-[#70707d]/30 bg-[#272735] text-[#ededf3]",
         destructive:
-          "border-transparent bg-destructive text-destructive-foreground hover:bg-destructive/80",
-        outline: "text-foreground",
-        for: "border-transparent bg-emerald-500/20 text-emerald-400",
-        against: "border-transparent bg-red-500/20 text-red-400",
-        neutral: "border-transparent bg-yellow-500/20 text-yellow-400",
+          "border border-transparent bg-rose-950/60 text-rose-300",
+        outline: "border border-[#70707d]/40 text-[#ededf3]",
+        for: "border border-emerald-500/30 bg-emerald-950/40 text-emerald-300 font-medium",
+        against: "border border-rose-500/30 bg-rose-950/40 text-rose-300 font-medium",
+        neutral: "border border-amber-500/30 bg-amber-950/40 text-amber-300 font-medium",
       },
     },
     defaultVariants: {
@@ -36,3 +36,5 @@ function Badge({ className, variant, ...props }: BadgeProps) {
 }
 
 export { Badge, badgeVariants };
+
+

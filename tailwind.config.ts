@@ -12,31 +12,51 @@ const config: Config = {
         background: "hsl(var(--background))",
         foreground: "hsl(var(--foreground))",
         primary: {
-          DEFAULT: "hsl(var(--primary))",
-          foreground: "hsl(var(--primary-foreground))",
+          DEFAULT: "#5266eb",
+          foreground: "#ffffff",
         },
         secondary: {
-          DEFAULT: "hsl(var(--secondary))",
-          foreground: "hsl(var(--secondary-foreground))",
+          DEFAULT: "#272735",
+          foreground: "#ededf3",
         },
         destructive: {
           DEFAULT: "hsl(var(--destructive))",
           foreground: "hsl(var(--destructive-foreground))",
         },
         muted: {
-          DEFAULT: "hsl(var(--muted))",
-          foreground: "hsl(var(--muted-foreground))",
+          DEFAULT: "#1e1e2a",
+          foreground: "#c3c3cc",
         },
         accent: {
-          DEFAULT: "hsl(var(--accent))",
-          foreground: "hsl(var(--accent-foreground))",
+          DEFAULT: "#5266eb",
+          foreground: "#ffffff",
         },
         card: {
-          DEFAULT: "hsl(var(--card))",
-          foreground: "hsl(var(--card-foreground))",
+          DEFAULT: "#1e1e2a",
+          foreground: "#ededf3",
+        },
+        mercury: {
+          onyx: "#171721",
+          graphite: "#1e1e2a",
+          obsidian: "#272735",
+          slate: "#70707d",
+          mist: "#e2e3ed",
+          ash: "#c3c3cc",
+          ivory: "#ededf3",
+          cobalt: "#5266eb",
+          white: "#ffffff",
         },
       },
+      fontFamily: {
+        display: ['"Plus Jakarta Sans"', 'ui-sans-serif', 'system-ui', 'sans-serif'],
+        sans: ['Inter', 'ui-sans-serif', 'system-ui', 'sans-serif'],
+      },
       borderRadius: {
+        'cards': '12px',
+        'pill': '32px',
+        'nav': '40px',
+        'inputs': '32px',
+        'buttons': '32px',
         lg: "var(--radius)",
         md: "calc(var(--radius) - 2px)",
         sm: "calc(var(--radius) - 4px)",
@@ -47,8 +67,8 @@ const config: Config = {
           "100%": { opacity: "1", transform: "translateY(0)" },
         },
         "pulse-glow": {
-          "0%, 100%": { boxShadow: "0 0 5px hsl(var(--primary) / 0.3)" },
-          "50%": { boxShadow: "0 0 20px hsl(var(--primary) / 0.8)" },
+          "0%, 100%": { boxShadow: "0 0 0 1px rgba(82, 102, 235, 0.2)" },
+          "50%": { boxShadow: "0 0 0 3px rgba(82, 102, 235, 0.4)" },
         },
       },
       animation: {
@@ -61,3 +81,5 @@ const config: Config = {
 };
 
 export default config;
+
+

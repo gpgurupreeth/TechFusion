@@ -15,14 +15,14 @@ const Progress = React.forwardRef<HTMLDivElement, ProgressProps>(
       aria-valuemin={0}
       aria-valuemax={100}
       className={cn(
-        "relative h-2 w-full overflow-hidden rounded-full bg-secondary",
+        "relative h-1.5 w-full overflow-hidden rounded-full bg-[#272735]",
         className
       )}
       {...props}
     >
       <div
         className={cn(
-          "h-full w-full flex-1 bg-primary transition-all duration-500",
+          "h-full w-full flex-1 bg-[#5266eb] transition-all duration-500 rounded-full",
           indicatorClassName
         )}
         style={{ transform: `translateX(-${100 - (value ?? 0)}%)` }}
@@ -33,3 +33,5 @@ const Progress = React.forwardRef<HTMLDivElement, ProgressProps>(
 Progress.displayName = "Progress";
 
 export { Progress };
+
+

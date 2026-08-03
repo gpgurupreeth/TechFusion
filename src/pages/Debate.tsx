@@ -41,24 +41,32 @@ export default function Debate() {
   };
 
   return (
-    <div className="min-h-screen bg-background flex flex-col">
-      {/* Header */}
-      <header className="border-b border-border px-6 py-4 flex items-center gap-4">
-        <Link to="/">
-          <Button variant="ghost" size="sm">
-            <ArrowLeft className="mr-2 h-4 w-4" />
-            New Debate
-          </Button>
-        </Link>
-        <div className="flex items-center gap-2">
-          <span className="text-xl" role="img" aria-label="Parliament">
-            🏛️
-          </span>
-          <span className="font-semibold">AI Parliament</span>
+    <div className="min-h-screen bg-[#171721] text-[#ededf3] flex flex-col font-sans selection:bg-[#5266eb] selection:text-white">
+      {/* Header — Transparent Top Navigation Bar */}
+      <header className="px-6 py-4 flex items-center justify-between border-b border-[#70707d]/15 max-w-6xl mx-auto w-full">
+        <div className="flex items-center gap-3">
+          <Link to="/">
+            <Button variant="outline" size="sm" className="text-xs text-[#ededf3] border-[#70707d]/30 hover:bg-[#272735]">
+              <ArrowLeft className="mr-1.5 h-3.5 w-3.5 text-[#c3c3cc]" />
+              New Debate
+            </Button>
+          </Link>
+          <div className="h-4 w-px bg-[#70707d]/30" />
+          <div className="flex items-center gap-2">
+            <span className="font-display text-lg text-[#ededf3] tracking-wide font-medium">
+              AI Parliament
+            </span>
+          </div>
         </div>
+
+        <Link to="/history">
+          <span className="text-xs text-[#c3c3cc] hover:text-[#ededf3] hover:underline cursor-pointer">
+            History →
+          </span>
+        </Link>
       </header>
 
-      <main className="flex-1 px-4 py-8 max-w-6xl mx-auto w-full space-y-8">
+      <main className="flex-1 px-4 py-8 md:py-12 max-w-6xl mx-auto w-full space-y-10">
         {/* Status bar */}
         {question && (
           <DebateStatusBar status={status} question={question} />
@@ -66,22 +74,22 @@ export default function Debate() {
 
         {/* Loading state */}
         {status === "pending" && (
-          <div className="flex flex-col items-center justify-center py-20 gap-4">
-            <Loader2 className="h-8 w-8 animate-spin text-primary" />
-            <p className="text-muted-foreground">Assembling the parliament...</p>
+          <div className="flex flex-col items-center justify-center py-20 space-y-3 bg-[#1e1e2a] rounded-[12px] border border-[#70707d]/20">
+            <Loader2 className="h-7 w-7 animate-spin text-[#5266eb]" />
+            <p className="text-xs text-[#c3c3cc]">Assembling parliamentarians...</p>
           </div>
         )}
 
         {/* Error state */}
         {error && (
-          <div className="rounded-lg border border-red-500/50 bg-red-950/20 p-4 text-center">
-            <p className="text-red-400 text-sm">{error}</p>
+          <div className="rounded-[12px] border border-rose-500/30 bg-rose-950/40 p-4 text-center">
+            <p className="text-rose-300 text-xs font-medium">{error}</p>
           </div>
         )}
 
         {/* Agent cards grid */}
         {status !== "pending" && (
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
             {DEBATE_AGENTS.map((role) => (
               <AgentCard
                 key={role}
@@ -114,6 +122,12 @@ export default function Debate() {
           />
         )}
       </main>
+
+      <footer className="py-8 text-center text-xs text-[#c3c3cc]/60 border-t border-[#70707d]/15">
+        <p>AI Parliament · Deliberative Decision Engine</p>
+      </footer>
     </div>
   );
 }
+
+
