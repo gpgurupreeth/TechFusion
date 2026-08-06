@@ -5,7 +5,7 @@ import path from "path";
 dotenv.config({ path: path.resolve(__dirname, "..", ".env") });
 import express from "express";
 import cors from "cors";
-import { v4 as uuidv4 } from "uuid";
+import mongoose from "mongoose";
 
 // ---------------------------------------------------------------------------
 // Types
@@ -29,23 +29,61 @@ interface AgentOpinion {
   influenced_by: AgentRole[];
 }
 
-interface DebateSession {
-  id: string;
-  question: string;
-  status: DebateStatus;
-  agent_opinions: AgentOpinion[];
-  cross_exam_rounds: AgentOpinion[];
-  final_verdict: string | null;
-  confidence_scores: Record<AgentRole, number>;
-  created_at: string;
-  completed_at: string | null;
-}
-
 // ---------------------------------------------------------------------------
-// In-memory store
+// MongoDB (Mongoose)
 // ---------------------------------------------------------------------------
 
-const debates = new Map<string, DebateSession>();
+const MONGO_URI = process.env.MONGO_URI || "mongodb://localhost:27017/ai-parliament";
+
+const AgentOpinionSchema = new mongoose.Schema(
+  {
+    agent: { type: String, required: true },
+    stance: { type: String, enum: ["for", "against", "neutral"], required: true },
+    summary: { type: String, default: "" },
+    arguments: { type: [String], default: [] },
+    confidence: { type: Number, default: 70 },
+    influenced_by: { type: [String], default: [] },
+  },
+  { _id: false }
+);
+
+const DebateSchema = new mongoose.Schema(
+  {
+    question: { type: String, required: true },
+    status: {
+      type: String,
+      enum: ["pending", "running", "cross_examination", "moderating", "completed", "failed"],
+      default: "pending",
+    },
+    agent_opinions: { type: [AgentOpinionSchema], default: [] },
+    cross_exam_rounds: { type: [AgentOpinionSchema], default: [] },
+    final_verdict: { type: String, default: null },
+    confidence_scores: { type: Map, of: Number, default: {} },
+    created_at: { type: Date, default: Date.now },
+    completed_at: { type: Date, default: null },
+  },
+  { timestamps: false }
+);
+
+// Virtual id field to match frontend expectations
+DebateSchema.set("toJSON", {
+  virtuals: true,
+  transform: (_doc, ret) => {
+    ret.id = ret._id;
+    delete ret._id;
+    delete ret.__v;
+    // Convert created_at/completed_at to ISO strings
+    if (ret.created_at) ret.created_at = new Date(ret.created_at).toISOString();
+    if (ret.completed_at) ret.completed_at = new Date(ret.completed_at).toISOString();
+    // Convert confidence_scores Map to plain object
+    if (ret.confidence_scores && ret.confidence_scores instanceof Map) {
+      ret.confidence_scores = Object.fromEntries(ret.confidence_scores);
+    }
+    return ret;
+  },
+});
+
+const Debate = mongoose.model("Debate", DebateSchema);
 
 // ---------------------------------------------------------------------------
 // Pre-scripted agent responses
@@ -737,41 +775,26 @@ app.use(cors());
 app.use(express.json());
 
 // POST /api/debate — create a new debate
-app.post("/api/debate", (req, res) => {
+app.post("/api/debate", async (req, res) => {
   const { question } = req.body;
   if (!question || typeof question !== "string") {
     res.status(400).json({ error: "question is required" });
     return;
   }
 
-  const id = uuidv4();
-  const debate: DebateSession = {
-    id,
-    question,
-    status: "pending",
-    agent_opinions: [],
-    cross_exam_rounds: [],
-    final_verdict: null,
-    confidence_scores: {} as Record<AgentRole, number>,
-    created_at: new Date().toISOString(),
-    completed_at: null,
-  };
-
-  debates.set(id, debate);
-  res.json({ debate_id: id });
+  const debate = await Debate.create({ question });
+  res.json({ debate_id: debate._id });
 });
 
 // GET /api/debate/history — list all debates (MUST be before :id route)
-app.get("/api/debate/history", (_req, res) => {
-  const all = Array.from(debates.values()).sort(
-    (a, b) => new Date(b.created_at).getTime() - new Date(a.created_at).getTime()
-  );
+app.get("/api/debate/history", async (_req, res) => {
+  const all = await Debate.find().sort({ created_at: -1 });
   res.json(all);
 });
 
 // GET /api/debate/:id — get debate metadata
-app.get("/api/debate/:id", (req, res) => {
-  const debate = debates.get(req.params.id);
+app.get("/api/debate/:id", async (req, res) => {
+  const debate = await Debate.findById(req.params.id);
   if (!debate) {
     res.status(404).json({ error: "debate not found" });
     return;
@@ -781,7 +804,7 @@ app.get("/api/debate/:id", (req, res) => {
 
 // GET /api/debate/:id/stream — SSE debate stream
 app.get("/api/debate/:id/stream", async (req, res) => {
-  const debate = debates.get(req.params.id);
+  const debate = await Debate.findById(req.params.id);
   if (!debate) {
     res.status(404).json({ error: "debate not found" });
     return;
@@ -801,8 +824,19 @@ app.get("/api/debate/:id/stream", async (req, res) => {
   const bundle = getResponseBundle(debate.question);
   const agents: AgentRole[] = ["economy", "environment", "citizen", "cost"];
 
+  // Local mutable copy for the SSE lifecycle
+  const sessionData = {
+    status: "running" as DebateStatus,
+    agent_opinions: [] as AgentOpinion[],
+    cross_exam_rounds: [] as AgentOpinion[],
+    final_verdict: null as string | null,
+    confidence_scores: {} as Record<AgentRole, number>,
+    completed_at: null as string | null,
+  };
+
   try {
-    debate.status = "running";
+    // Update status to running
+    await Debate.findByIdAndUpdate(debate._id, { status: "running" });
 
     // --- Phase 1: Agent opening arguments ---
     for (const agent of agents) {
@@ -811,7 +845,7 @@ app.get("/api/debate/:id/stream", async (req, res) => {
       let opinion: AgentOpinion;
 
       if (useLLM) {
-        // LLM mode: generate opinion via OpenRouter
+        // LLM mode: generate opinion via provider
         const systemPrompt = AGENT_SYSTEM_PROMPTS[agent];
         const messages = [
           { role: "system", content: systemPrompt },
@@ -856,17 +890,24 @@ app.get("/api/debate/:id/stream", async (req, res) => {
       }
 
       sendSSE(res, "agent_done", { agent, data: opinion });
-      debate.agent_opinions.push(opinion);
+      sessionData.agent_opinions.push(opinion);
+
+      // Save after each agent completes
+      await Debate.findByIdAndUpdate(debate._id, {
+        $push: { agent_opinions: opinion },
+      });
+
       await sleep(300);
     }
 
     // --- Phase 2: Cross-examination ---
-    debate.status = "cross_examination";
+    sessionData.status = "cross_examination";
+    await Debate.findByIdAndUpdate(debate._id, { status: "cross_examination" });
     sendSSE(res, "cross_exam_start", {});
 
     let crossExamText: string;
     if (useLLM) {
-      const opinionText = debate.agent_opinions
+      const opinionText = sessionData.agent_opinions
         .map((o) => `${o.agent.toUpperCase()} (${o.stance}): ${o.summary}\nArguments: ${o.arguments.join("; ")}`)
         .join("\n\n");
 
@@ -887,16 +928,16 @@ app.get("/api/debate/:id/stream", async (req, res) => {
     }
 
     sendSSE(res, "cross_exam_done", {});
-    debate.cross_exam_rounds = [];
     await sleep(500);
 
     // --- Phase 3: Moderator verdict ---
-    debate.status = "moderating";
+    sessionData.status = "moderating";
+    await Debate.findByIdAndUpdate(debate._id, { status: "moderating" });
     sendSSE(res, "moderator_start", {});
 
     let verdictText: string;
     if (useLLM) {
-      const opinionText = debate.agent_opinions
+      const opinionText = sessionData.agent_opinions
         .map((o) => `${o.agent.toUpperCase()} (${o.stance}, confidence ${o.confidence}%): ${o.summary}`)
         .join("\n");
 
@@ -929,19 +970,24 @@ app.get("/api/debate/:id/stream", async (req, res) => {
     }
 
     sendSSE(res, "verdict", { data: verdictText });
-    debate.final_verdict = verdictText;
 
     // Build confidence scores from agent opinions
-    for (const opinion of debate.agent_opinions) {
-      debate.confidence_scores[opinion.agent] = opinion.confidence;
+    for (const opinion of sessionData.agent_opinions) {
+      sessionData.confidence_scores[opinion.agent] = opinion.confidence;
     }
 
-    debate.status = "completed";
-    debate.completed_at = new Date().toISOString();
+    // Final save: update all fields at once
+    await Debate.findByIdAndUpdate(debate._id, {
+      status: "completed",
+      final_verdict: verdictText,
+      confidence_scores: sessionData.confidence_scores,
+      completed_at: new Date(),
+    });
+
     sendSSE(res, "debate_complete", {});
   } catch (err) {
     console.error("Debate stream error:", err);
-    debate.status = "failed";
+    await Debate.findByIdAndUpdate(debate._id, { status: "failed" });
     sendSSE(res, "error", { data: `Debate failed: ${err instanceof Error ? err.message : "Unknown error"}` });
   }
 
@@ -953,12 +999,25 @@ app.get("/api/debate/:id/stream", async (req, res) => {
 // ---------------------------------------------------------------------------
 
 const PORT = Number(process.env.PORT) || 8000;
-app.listen(PORT, () => {
-  const { name, key, model } = getProviderConfig();
-  console.log(`🏛️  AI Parliament backend running on http://localhost:${PORT}`);
-  console.log(`📡 Active provider: ${name} (${ACTIVE_PROVIDER})`);
-  console.log(`🔑 API key loaded: ${key.length > 0 ? "yes (" + key.slice(0, 10) + "...)" : "no"}`);
-  console.log(`🤖 Model: ${model}`);
-  console.log(`🤖 LLM enabled: ${isUsingLLM()}`);
-});
+
+async function start() {
+  try {
+    await mongoose.connect(MONGO_URI);
+    console.log(`📦 Connected to MongoDB: ${MONGO_URI}`);
+  } catch (err) {
+    console.error("❌ MongoDB connection failed:", err);
+    console.log("⚠️  Starting without database — data will not persist");
+  }
+
+  app.listen(PORT, () => {
+    const { name, key, model } = getProviderConfig();
+    console.log(`🏛️  AI Parliament backend running on http://localhost:${PORT}`);
+    console.log(`📡 Active provider: ${name} (${ACTIVE_PROVIDER})`);
+    console.log(`🔑 API key loaded: ${key.length > 0 ? "yes (" + key.slice(0, 10) + "...)" : "no"}`);
+    console.log(`🤖 Model: ${model}`);
+    console.log(`🤖 LLM enabled: ${isUsingLLM()}`);
+  });
+}
+
+start();
 

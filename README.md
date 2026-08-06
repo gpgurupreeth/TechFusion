@@ -7,6 +7,7 @@
 ![Vite](https://img.shields.io/badge/Vite-5.3-646CFF?style=flat&logo=vite&logoColor=white)
 ![Tailwind CSS](https://img.shields.io/badge/Tailwind-3.4-06B6D4?style=flat&logo=tailwindcss&logoColor=white)
 ![Express](https://img.shields.io/badge/Express-4.19-000000?style=flat&logo=express&logoColor=white)
+![MongoDB](https://img.shields.io/badge/MongoDB-7.0-47A248?style=flat&logo=mongodb&logoColor=white)
 
 ---
 
@@ -43,10 +44,11 @@ Instead of receiving one generic AI response, AI Parliament examines the decisio
 - 🔄 **Cross-Examination** — Agents' perspectives are compared to identify agreements and conflicts
 - 📊 **Influence Visualization** — Interactive D3 visualization showing relationships between agents
 - 🎭 **Stance & Confidence Analysis** — Agents return structured positions with confidence scores
-- 📜 **Debate History** — Review previous debates
+- 📜 **Debate History** — Persistent debate history stored in MongoDB
 - 🔌 **Multi-Provider LLM Support** — Supports Groq, OpenRouter and Google Gemini
 - 📱 **Responsive UI** — Designed for desktop and mobile
 - ✨ **Dynamic Product Experience** — Scroll-based storytelling and interactive debate states
+- 💾 **Persistent Storage** — All debates saved to MongoDB, survive server restarts
 
 ---
 
@@ -77,6 +79,9 @@ Instead of receiving one generic AI response, AI Parliament examines the decisio
                           │
                           ▼
                     FINAL VERDICT
+                          │
+                          ▼
+                    💾 MongoDB
 ```
 
 ### Debate Pipeline
@@ -100,6 +105,10 @@ The Moderator reviews all perspectives and weighs their arguments.
 **5. Final Verdict**
 
 A synthesized recommendation is streamed back to the user.
+
+**6. Persistent Storage**
+
+The complete debate is saved to MongoDB for future reference.
 
 ---
 
@@ -138,6 +147,7 @@ Each agent produces a structured opinion containing:
 | **Lucide React** | Icon system |
 | **D3.js** | Agent influence visualization |
 | **Axios** | HTTP requests |
+| **Framer Motion** | Animations and transitions |
 
 ### Backend
 
@@ -146,17 +156,18 @@ Each agent produces a structured opinion containing:
 | **Node.js** | Backend runtime |
 | **Express** | REST API and SSE server |
 | **TypeScript** | Type-safe server development |
+| **MongoDB** | Persistent debate storage |
+| **Mongoose** | MongoDB ODM |
 | **dotenv** | Environment configuration |
 | **CORS** | Frontend/backend communication |
-| **UUID** | Debate identifiers |
 
 ### AI Providers
 
 The backend supports multiple LLM providers:
 
-- **Groq**
-- **Google Gemini**
-- **OpenRouter**
+- **Groq** — Fast inference, free tier available
+- **OpenRouter** — Access to multiple models
+- **Google Gemini** — Google's AI models
 
 The active provider can be changed through environment configuration without changing the frontend.
 
@@ -184,17 +195,18 @@ The active provider can be changed through environment configuration without cha
 │                       │                      │
 └───────────────────────┼──────────────────────┘
                         │
-                        ▼
-              ┌──────────────────┐
-              │   LLM Provider   │
-              │                  │
-              │ Groq             │
-              │ Gemini           │
-              │ OpenRouter       │
-              └──────────────────┘
+              ┌─────────┴─────────┐
+              ▼                   ▼
+    ┌──────────────────┐  ┌──────────────────┐
+    │   LLM Provider   │  │     MongoDB      │
+    │                  │  │                  │
+    │ Groq             │  │ Debate storage   │
+    │ Gemini           │  │ History          │
+    │ OpenRouter       │  │                  │
+    └──────────────────┘  └──────────────────┘
 ```
 
-The frontend creates a debate through the REST API and then establishes an **SSE connection** to receive the debate in real time.
+The frontend creates a debate through the REST API and then establishes an **SSE connection** to receive the debate in real time. All debate data is persisted in MongoDB.
 
 ---
 
@@ -236,6 +248,7 @@ Make sure you have:
 
 - **Node.js 18+**
 - **npm 9+**
+- **MongoDB** running locally (default port 27017)
 - An API key from at least one supported LLM provider
 
 ---
@@ -269,33 +282,31 @@ Copy the example environment file:
 cp .env.example .env
 ```
 
-Then configure your preferred provider.
+Then configure your preferred provider and MongoDB connection.
 
-### Groq
-
-```env
-ACTIVE_PROVIDER=groq
-
-GROQ_API_KEY=your_api_key_here
-GROQ_MODEL=llama-3.1-8b-instant
-```
-
-### Google Gemini
+### Full .env Example
 
 ```env
-ACTIVE_PROVIDER=gemini
+# Server
+PORT=8000
 
-GEMINI_API_KEY=your_api_key_here
-GEMINI_MODEL=gemini-2.0-flash
-```
+# MongoDB
+MONGO_URI=mongodb://localhost:27017/ai-parliament
 
-### OpenRouter
-
-```env
+# LLM Provider (openrouter, groq, gemini, mock)
 ACTIVE_PROVIDER=openrouter
 
+# OpenRouter
 OPENROUTER_API_KEY=your_api_key_here
-OPENROUTER_MODEL=your_model_here
+OPENROUTER_MODEL=nvidia/nemotron-3.5-content-safety:free
+
+# Groq
+GROQ_API_KEY=your_api_key_here
+GROQ_MODEL=llama-3.3-70b-versatile
+
+# Google Gemini
+GEMINI_API_KEY=your_api_key_here
+GEMINI_MODEL=gemini-2.0-flash
 ```
 
 > Never commit your `.env` file or API keys to GitHub.
@@ -304,20 +315,36 @@ OPENROUTER_MODEL=your_model_here
 
 ## ▶️ Running the Application
 
-### Start the Backend
+### 1. Start MongoDB
+
+Make sure MongoDB is running locally:
+
+```bash
+# If using MongoDB Community Edition
+mongod
+
+# Or use MongoDB Compass to connect to mongodb://localhost:27017
+```
+
+### 2. Start the Backend
 
 ```bash
 cd server
 npm run dev
 ```
 
-Backend:
+Backend output:
 
 ```text
-http://localhost:8000
+📦 Connected to MongoDB: mongodb://localhost:27017/ai-parliament
+🏛️  AI Parliament backend running on http://localhost:8000
+📡 Active provider: OpenRouter (openrouter)
+🔑 API key loaded: yes (sk-or-v1-...)
+🤖 Model: nvidia/nemotron-3.5-content-safety:free
+🤖 LLM enabled: true
 ```
 
-### Start the Frontend
+### 3. Start the Frontend
 
 Open another terminal:
 
@@ -341,13 +368,38 @@ Now open the frontend in your browser and create a debate.
 
 You can also explore the application without using an API key.
 
-Set:
-
 ```env
 ACTIVE_PROVIDER=mock
 ```
 
-Mock mode uses predefined responses for supported example questions.
+Mock mode uses predefined responses for supported example questions. No API key or MongoDB required.
+
+---
+
+## 🔄 Switching LLM Providers
+
+To switch providers, update your `.env` file and restart the backend:
+
+### Switch to Groq
+
+```env
+ACTIVE_PROVIDER=groq
+GROQ_API_KEY=your_groq_key_here
+```
+
+### Switch to OpenRouter
+
+```env
+ACTIVE_PROVIDER=openrouter
+OPENROUTER_API_KEY=your_openrouter_key_here
+```
+
+### Switch to Gemini
+
+```env
+ACTIVE_PROVIDER=gemini
+GEMINI_API_KEY=your_gemini_key_here
+```
 
 ---
 
@@ -378,7 +430,7 @@ Response:
 
 ```json
 {
-  "debate_id": "uuid"
+  "debate_id": "64f1a2b3c4d5e6f7a8b9c0d1"
 }
 ```
 
@@ -392,6 +444,12 @@ TechFusion/
 ├── src/
 │   ├── components/
 │   │   ├── ui/
+│   │   │   ├── debate-chat.tsx      # Tab 2: Question input
+│   │   │   ├── debate-live.tsx      # Tab 3: Live debate view
+│   │   │   ├── robot-hero.tsx       # Tab 1: 3D landing page
+│   │   │   ├── bento-grid.tsx       # Parliament perspectives grid
+│   │   │   ├── button.tsx           # shadcn Button
+│   │   │   └── ...
 │   │   ├── AgentCard.tsx
 │   │   ├── DebateGraph.tsx
 │   │   ├── DebateStatusBar.tsx
@@ -401,12 +459,12 @@ TechFusion/
 │   ├── hooks/
 │   │   ├── useDebateHistory.ts
 │   │   ├── useDebateStream.ts
-│   │   └── useScrollReveal.ts
+│   │   └── useMockDebateStream.ts
 │   │
 │   ├── pages/
-│   │   ├── Home.tsx
-│   │   ├── Debate.tsx
-│   │   └── History.tsx
+│   │   ├── Home.tsx                 # 3-tab SPA (Hero → Form → Live)
+│   │   ├── Debate.tsx               # Route-based debate view
+│   │   └── History.tsx              # Debate archives
 │   │
 │   ├── types/
 │   ├── lib/
@@ -414,10 +472,11 @@ TechFusion/
 │   └── main.tsx
 │
 ├── server/
-│   ├── index.ts
+│   ├── index.ts                     # Express + MongoDB + LLM integration
 │   └── package.json
 │
 ├── .env.example
+├── .env
 ├── package.json
 ├── tailwind.config.ts
 └── vite.config.ts
@@ -427,15 +486,13 @@ TechFusion/
 
 ## 🔒 Security & Current Limitations
 
-AI Parliament is currently designed as a development/portfolio project.
-
-- API keys are stored through environment variables
-- `.env` should never be committed to version control
-- Debate data currently uses **in-memory storage**
-- Debate history resets when the backend restarts
+- API keys are stored in environment variables (`.env`)
+- `.env` is listed in `.gitignore` — never commit it
+- MongoDB stores all debate data locally
 - Authentication is not currently implemented
 - Production deployments should configure CORS appropriately
 - Production deployments should add API rate limiting
+- Production deployments should use a managed MongoDB instance (e.g., MongoDB Atlas)
 
 ---
 
@@ -443,15 +500,15 @@ AI Parliament is currently designed as a development/portfolio project.
 
 Potential improvements include:
 
-- Persistent database storage
-- User authentication
-- Saved/shareable debates
+- User authentication and user-specific debate history
+- Saved/shareable debates via unique URLs
 - Additional specialized AI agents
-- Parallel agent execution
+- Parallel agent execution for faster debates
 - Improved agent-to-agent interaction
-- Exportable debate reports
-- Production-level rate limiting
-- More advanced debate analytics
+- Exportable debate reports (PDF, markdown)
+- Production-level rate limiting and abuse prevention
+- More advanced debate analytics and insights
+- MongoDB Atlas for cloud-hosted persistent storage
 
 ---
 
@@ -461,10 +518,11 @@ Potential improvements include:
 
 Recommended screenshots:
 
-1. Landing page
-2. Live multi-agent debate
-3. Moderator verdict
-4. Debate history
+1. Landing page with 3D robot
+2. Question input form
+3. Live multi-agent debate streaming
+4. Moderator verdict
+5. Debate history with MongoDB persistence
 
 ---
 
