@@ -52,4 +52,5 @@ export interface StreamEvent {
   agent?: AgentRole;
   token?: string;
   data?: unknown;
+  error_type?: "rate_limited" | "invalid_key" | "general";
 }

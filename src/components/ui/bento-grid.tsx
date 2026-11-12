@@ -36,24 +36,24 @@ const BentoCard = ({
   <div
     className={cn(
       "group relative col-span-3 flex flex-col justify-between overflow-hidden rounded-xl",
-      "bg-white/60 backdrop-blur-md border border-black/10",
-      "hover:border-[#5266eb]/40 hover:shadow-[0_0_24px_rgba(82,102,235,0.1)]",
+      "bg-[#13131F]/60 backdrop-blur-md border border-[#2A2A3D]",
+      "hover:border-[#6366F1]/40 hover:shadow-[0_0_24px_rgba(99,102,241,0.1)]",
       "transition-all duration-300",
       className,
     )}
   >
     {background && <div>{background}</div>}
     <div className="pointer-events-none z-10 flex transform-gpu flex-col gap-3 p-6 transition-all duration-300 group-hover:-translate-y-4">
-      <div className="h-12 w-12 origin-left transform-gpu text-[#5266eb] transition-all duration-300 ease-in-out group-hover:scale-75">
+      <div className="h-12 w-12 origin-left transform-gpu text-[#6366F1] transition-all duration-300 ease-in-out group-hover:scale-75">
         {icon}
       </div>
-      <h3 className="text-xl font-semibold text-black">
+      <h3 className="text-xl font-semibold text-[#E8E8F0]">
         {name}
       </h3>
-      <p className="max-w-lg text-black/60 text-sm leading-relaxed">{description}</p>
+      <p className="max-w-lg text-[#8888A0] text-sm leading-relaxed">{description}</p>
     </div>
 
-    <div className="pointer-events-none absolute inset-0 transform-gpu transition-all duration-300 group-hover:bg-[#5266eb]/[.03]" />
+    <div className="pointer-events-none absolute inset-0 transform-gpu transition-all duration-300 group-hover:bg-[#6366F1]/[.03]" />
   </div>
 );
 

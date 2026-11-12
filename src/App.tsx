@@ -3,12 +3,16 @@ import { AnimatePresence, motion } from "framer-motion";
 import Home from "@/pages/Home";
 import Debate from "@/pages/Debate";
 import History from "@/pages/History";
+import Login from "@/pages/Login";
+import Signup from "@/pages/Signup";
+import Settings from "@/pages/Settings";
+import ProtectedRoute from "@/components/ProtectedRoute";
 
 const PAGE_TRANSITION = {
-  initial: { opacity: 0, y: 20 },
-  animate: { opacity: 1, y: 0 },
-  exit: { opacity: 0, y: -20 },
-  transition: { duration: 0.4, ease: [0.22, 1, 0.36, 1] },
+  initial: { opacity: 0 },
+  animate: { opacity: 1 },
+  exit: { opacity: 0 },
+  transition: { duration: 0.25, ease: [0.4, 0, 0.2, 1] },
 };
 
 export default function App() {
@@ -24,9 +28,40 @@ export default function App() {
         transition={PAGE_TRANSITION.transition}
       >
         <Routes location={location}>
-          <Route path="/" element={<Home />} />
-          <Route path="/debate/:debateId" element={<Debate />} />
-          <Route path="/history" element={<History />} />
+          <Route path="/login" element={<Login />} />
+          <Route path="/signup" element={<Signup />} />
+          <Route
+            path="/"
+            element={
+              <ProtectedRoute>
+                <Home />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/debate/:debateId"
+            element={
+              <ProtectedRoute>
+                <Debate />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/history"
+            element={
+              <ProtectedRoute>
+                <History />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/settings"
+            element={
+              <ProtectedRoute>
+                <Settings />
+              </ProtectedRoute>
+            }
+          />
         </Routes>
       </motion.div>
     </AnimatePresence>

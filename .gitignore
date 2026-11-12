@@ -6,6 +6,17 @@ node_modules/
 .pnp.js
 
 # =============================================================================
+# Python virtual environment
+# =============================================================================
+venv/
+.venv/
+env/
+__pycache__/
+*.pyc
+*.pyo
+*.egg-info/
+
+# =============================================================================
 # Build output
 # =============================================================================
 dist/
@@ -53,3 +64,9 @@ coverage/
 *.cert
 screenshot*.png
 hero-screenshot.png
+
+# TypeScript composite build artifacts
+vite.config.js
+vite.config.d.ts
+tsconfig.tsbuildinfo
+*.tsbuildinfo

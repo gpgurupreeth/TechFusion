@@ -38,41 +38,35 @@ export default function QuestionForm() {
 
   return (
     <div className="w-full max-w-2xl mx-auto space-y-6">
-      {/* Graphite Card Composer Container with Micro-Interactions */}
-      <div className="bg-[#1e1e2a] rounded-[14px] p-5 sm:p-6 border border-[#70707d]/25 hover:border-[#5266eb]/40 transition-all duration-300 shadow-none hover:-translate-y-0.5">
+      <div className="bg-[#13131F] rounded-2xl p-5 sm:p-6 border border-[#2A2A3D] hover:border-[#6366F1]/40 transition-all duration-300 hover:-translate-y-0.5">
         <form onSubmit={handleSubmit} className="space-y-4">
-          <div className="relative">
-            <Textarea
-              value={question}
-              onChange={(e) => setQuestion(e.target.value)}
-              placeholder="Ask anything... (e.g. Should a city build a metro or improve its bus network?)"
-              className="min-h-[110px] text-base border-none shadow-none focus-visible:ring-0 focus-visible:border-none p-2 placeholder:text-[#c3c3cc]/50 text-[#ededf3] bg-transparent font-sans"
-              disabled={loading}
-              aria-label="Debate question"
-            />
-          </div>
+          <Textarea
+            value={question}
+            onChange={(e) => setQuestion(e.target.value)}
+            placeholder="Ask anything... (e.g. Should a city build a metro or improve its bus network?)"
+            className="min-h-[110px] text-base border-none shadow-none focus-visible:ring-0 focus-visible:border-none p-2 placeholder:text-[#565668] text-[#E8E8F0] bg-transparent font-sans"
+            disabled={loading}
+            aria-label="Debate question"
+          />
 
           {error && (
-            <p className="text-xs text-rose-400 px-2 font-medium" role="alert">
-              {error}
-            </p>
+            <p className="text-xs text-rose-400 px-2 font-medium" role="alert">{error}</p>
           )}
 
-          <div className="flex items-center justify-between pt-3 border-t border-[#70707d]/20">
-            <div className="flex items-center gap-2 text-xs text-[#c3c3cc]">
-              <Sparkles className="w-3.5 h-3.5 text-[#5266eb]" />
+          <div className="flex items-center justify-between pt-3 border-t border-[#2A2A3D]">
+            <div className="flex items-center gap-2 text-xs text-[#8888A0]">
+              <Sparkles className="w-3.5 h-3.5 text-[#6366F1]" />
               <span>4 AI parliamentarians standing by</span>
             </div>
-
             <Button
               type="submit"
               size="default"
-              className="rounded-full bg-[#5266eb] text-white hover:bg-[#4355d6] active:scale-[0.98] px-6 py-2 text-sm font-medium flex items-center gap-2 transition-all duration-200"
+              className="rounded-xl bg-[#6366F1] text-white hover:bg-[#5558E0] active:scale-[0.98] px-6 py-2 text-sm font-semibold flex items-center gap-2 transition-all shadow-lg shadow-indigo-500/20"
               disabled={loading || !question.trim()}
             >
               {loading ? (
                 <>
-                  <Loader2 className="h-4 w-4 animate-spin text-white" />
+                  <Loader2 className="h-4 w-4 animate-spin" />
                   <span>Initiating...</span>
                 </>
               ) : (
@@ -86,18 +80,15 @@ export default function QuestionForm() {
         </form>
       </div>
 
-      {/* Example Prompts as Category Pills */}
       <div className="space-y-2.5 text-center sm:text-left px-1">
-        <p className="text-xs text-[#c3c3cc] font-medium uppercase tracking-wider">
-          Suggested Topics
-        </p>
+        <p className="text-xs text-[#8888A0] font-medium uppercase tracking-wider">Suggested Topics</p>
         <div className="flex flex-wrap gap-2 justify-center sm:justify-start">
           {EXAMPLE_QUESTIONS.map((q) => (
             <button
               key={q}
               type="button"
               onClick={() => setQuestion(q)}
-              className="text-xs px-4 py-2 rounded-full bg-[#272735] text-[#c3c3cc] hover:bg-[#323244] hover:text-[#ededf3] active:scale-[0.97] border border-[#70707d]/20 transition-all font-medium text-left"
+              className="text-xs px-4 py-2 rounded-full bg-[#1C1C2E] text-[#8888A0] hover:bg-[#2A2A3D] hover:text-[#E8E8F0] active:scale-[0.97] border border-[#2A2A3D] transition-all font-medium text-left"
             >
               {q}
             </button>
@@ -107,6 +98,3 @@ export default function QuestionForm() {
     </div>
   );
 }
-
-
-

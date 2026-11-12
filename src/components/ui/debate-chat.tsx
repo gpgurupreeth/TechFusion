@@ -69,8 +69,8 @@ function TopicPill({ label, active, onClick }: TopicPillProps) {
       className={cn(
         "text-xs px-5 py-2.5 rounded-full border transition-all font-medium active:scale-[0.97]",
         active
-          ? "bg-[#5266eb] text-white border-[#5266eb] shadow-[0_0_16px_rgba(82,102,235,0.3)]"
-          : "bg-white/50 text-black/70 border-black/15 hover:bg-white/70 hover:text-black",
+          ? "bg-[#6366F1] text-white border-[#6366F1] shadow-[0_0_16px_rgba(99,102,241,0.3)]"
+          : "bg-[#13131F]/60 text-[#8888A0] border-[#2A2A3D] hover:bg-[#1C1C2E] hover:text-[#E8E8F0]",
       )}
     >
       {label}
@@ -126,31 +126,29 @@ export default function DebateChat({ onBack, onDebateStart }: DebateChatProps) {
         onDebateStart(res.data.debate_id, message.trim());
       }
     } catch {
-      // Fallback: generate mock debate and proceed
-      const mockId = `mock-${Date.now()}`;
-      if (onDebateStart) {
-        onDebateStart(mockId, message.trim());
-      } else {
-        setError("Failed to start debate. Make sure the backend is running.");
-        setLoading(false);
-      }
+      setError("Failed to start debate. Make sure the backend is running.");
+      setLoading(false);
     }
   };
 
   return (
-    <div
-      className="relative w-full h-dvh min-h-[600px] flex flex-col items-center overflow-hidden"
-      style={{
-        background:
-          "linear-gradient(to bottom, #cecbcb 0%, #cecbcb 55%, #9a9a9a 65%, #bebebe 100%)",
-      }}
-    >
+    <div className="relative w-full h-dvh min-h-[600px] flex flex-col items-center overflow-hidden bg-[#0A0A0F]">
       {/* Subtle radial glow */}
       <div
         className="absolute inset-0 pointer-events-none"
         style={{
           background:
-            "radial-gradient(ellipse 60% 40% at 50% 35%, rgba(82,102,235,0.04) 0%, transparent 70%)",
+            "radial-gradient(ellipse 60% 40% at 50% 35%, rgba(99,102,241,0.06) 0%, transparent 70%)",
+        }}
+      />
+
+      {/* Grid pattern */}
+      <div
+        className="absolute inset-0 pointer-events-none opacity-[0.025]"
+        style={{
+          backgroundImage:
+            "linear-gradient(#fff 1px, transparent 1px), linear-gradient(90deg, #fff 1px, transparent 1px)",
+          backgroundSize: "48px 48px",
         }}
       />
 
@@ -160,7 +158,7 @@ export default function DebateChat({ onBack, onDebateStart }: DebateChatProps) {
           onClick={onBack}
           whileHover={{ scale: 1.05 }}
           whileTap={{ scale: 0.95 }}
-          className="flex items-center gap-2 px-4 py-2 rounded-full border border-black/20 bg-white/50 backdrop-blur-sm text-black/70 hover:text-black hover:bg-white/70 transition-all text-xs font-medium"
+          className="flex items-center gap-2 px-4 py-2 rounded-full border border-[#2A2A3D] bg-[#13131F]/80 backdrop-blur-sm text-[#8888A0] hover:text-[#E8E8F0] hover:bg-[#1C1C2E] transition-all text-xs font-medium"
         >
           <ArrowLeft className="w-3.5 h-3.5" />
           Back
@@ -174,7 +172,7 @@ export default function DebateChat({ onBack, onDebateStart }: DebateChatProps) {
             initial={{ opacity: 0, y: 10 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ delay: 0.15, duration: 0.5 }}
-            className="text-3xl sm:text-4xl font-display font-semibold text-black"
+            className="text-3xl sm:text-4xl font-display font-semibold text-[#E8E8F0] tracking-tight"
           >
             AI Parliament
           </motion.h1>
@@ -182,7 +180,7 @@ export default function DebateChat({ onBack, onDebateStart }: DebateChatProps) {
             initial={{ opacity: 0, y: 10 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ delay: 0.25, duration: 0.5 }}
-            className="mt-3 text-black/60 text-sm"
+            className="mt-3 text-[#8888A0] text-sm"
           >
             What should Parliament debate?
           </motion.p>
@@ -195,7 +193,7 @@ export default function DebateChat({ onBack, onDebateStart }: DebateChatProps) {
           transition={{ delay: 0.3, duration: 0.5 }}
           className="w-full max-w-2xl"
         >
-          <div className="bg-white/60 backdrop-blur-md rounded-[14px] border border-black/10 hover:border-[#5266eb]/40 transition-all duration-300 shadow-sm hover:-translate-y-0.5">
+          <div className="bg-[#13131F] backdrop-blur-md rounded-2xl border border-[#2A2A3D] hover:border-[#6366F1]/40 transition-all duration-300 shadow-2xl shadow-black/20">
             <Textarea
               ref={textareaRef}
               value={message}
@@ -206,19 +204,19 @@ export default function DebateChat({ onBack, onDebateStart }: DebateChatProps) {
               placeholder="Enter your question/topic..."
               className={cn(
                 "w-full px-4 py-3 resize-none border-none",
-                "bg-transparent text-black text-sm",
+                "bg-transparent text-[#E8E8F0] text-sm",
                 "focus-visible:ring-0 focus-visible:ring-offset-0",
-                "placeholder:text-black/40 min-h-[52px]",
+                "placeholder:text-[#565668] min-h-[52px]",
               )}
               style={{ overflow: "hidden" }}
               disabled={loading}
             />
 
             {/* Footer */}
-            <div className="flex items-center justify-end p-3 border-t border-black/10">
+            <div className="flex items-center justify-end p-3 border-t border-[#2A2A3D]">
               <div className="flex items-center gap-2">
                 {error && (
-                  <p className="text-xs text-rose-600 mr-2" role="alert">
+                  <p className="text-xs text-rose-400 mr-2" role="alert">
                     {error}
                   </p>
                 )}
@@ -228,8 +226,8 @@ export default function DebateChat({ onBack, onDebateStart }: DebateChatProps) {
                   className={cn(
                     "flex items-center gap-1.5 px-4 py-2 rounded-full transition-all text-xs font-semibold",
                     message.trim() && !loading
-                      ? "bg-[#5266eb] text-white hover:bg-[#4355d6] shadow-[0_0_16px_rgba(82,102,235,0.3)]"
-                      : "bg-black/10 text-black/30 cursor-not-allowed",
+                      ? "bg-[#6366F1] text-white hover:bg-[#5558E0] shadow-[0_0_16px_rgba(99,102,241,0.3)]"
+                      : "bg-[#2A2A3D] text-[#565668] cursor-not-allowed",
                   )}
                 >
                   {loading ? (
@@ -244,7 +242,7 @@ export default function DebateChat({ onBack, onDebateStart }: DebateChatProps) {
 
           {/* Suggested Topics */}
           <div className="mt-6 space-y-3 text-center">
-            <p className="text-xs text-black/50 font-medium uppercase tracking-wider">
+            <p className="text-xs text-[#565668] font-medium uppercase tracking-wider">
               Suggested Topics
             </p>
             <div className="flex items-center justify-center flex-wrap gap-2.5">
@@ -272,8 +270,8 @@ export default function DebateChat({ onBack, onDebateStart }: DebateChatProps) {
               className={cn(
                 "rounded-full px-8 py-3 text-sm font-semibold flex items-center gap-2.5 transition-all duration-200 active:scale-[0.97]",
                 message.trim() && !loading
-                  ? "bg-[#5266eb] text-white hover:bg-[#4355d6] shadow-[0_0_24px_rgba(82,102,235,0.35)]"
-                  : "bg-black/10 text-black/30 cursor-not-allowed",
+                  ? "bg-[#6366F1] text-white hover:bg-[#5558E0] shadow-[0_0_24px_rgba(99,102,241,0.35)]"
+                  : "bg-[#2A2A3D] text-[#565668] cursor-not-allowed",
               )}
             >
               {loading ? (
@@ -289,7 +287,6 @@ export default function DebateChat({ onBack, onDebateStart }: DebateChatProps) {
               )}
             </Button>
           </motion.div>
-
         </motion.div>
       </div>
     </div>

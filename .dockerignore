@@ -1,0 +1,17 @@
+node_modules/
+dist/
+.git/
+.gitignore
+*.log
+.env
+.env.*
+venv/
+server/
+README.md
+*.md
+.vscode/
+.idea/
+.github/
+coverage/
+*.pem
+*.cert

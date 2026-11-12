@@ -26,8 +26,8 @@ export default function DebateStatusBar({ status, question }: DebateStatusBarPro
 
   return (
     <div className="space-y-4 text-center">
-      <h1 className="font-display text-2xl sm:text-3xl font-medium text-[#ededf3] tracking-wide leading-snug max-w-3xl mx-auto">
-        "{question}"
+      <h1 className="text-2xl sm:text-3xl font-bold text-[#E8E8F0] tracking-tight leading-snug max-w-3xl mx-auto">
+        &ldquo;{question}&rdquo;
       </h1>
 
       <div className="flex flex-wrap items-center justify-center gap-1.5 pt-1">
@@ -42,10 +42,10 @@ export default function DebateStatusBar({ status, question }: DebateStatusBarPro
                 className={cn(
                   "flex items-center gap-1.5 px-4 py-1.5 rounded-full text-xs font-medium transition-all duration-300",
                   isCompleted
-                    ? "bg-[#5266eb] text-white"
+                    ? "bg-[#6366F1] text-white"
                     : isActive
-                    ? "bg-[#5266eb]/20 text-[#5266eb] font-semibold border border-[#5266eb]/40"
-                    : "bg-[#272735] text-[#c3c3cc] border border-[#70707d]/20"
+                    ? "bg-[#6366F1]/15 text-[#818CF8] font-semibold border border-[#6366F1]/30"
+                    : "bg-[#1C1C2E] text-[#8888A0] border border-[#2A2A3D]"
                 )}
               >
                 {isCompleted && <span className="text-[10px]">✓</span>}
@@ -55,7 +55,7 @@ export default function DebateStatusBar({ status, question }: DebateStatusBarPro
                 <div
                   className={cn(
                     "h-px w-3 transition-colors hidden sm:block",
-                    isCompleted ? "bg-[#5266eb]" : "bg-[#70707d]/30"
+                    isCompleted ? "bg-[#6366F1]" : "bg-[#2A2A3D]"
                   )}
                 />
               )}
@@ -66,5 +66,3 @@ export default function DebateStatusBar({ status, question }: DebateStatusBarPro
     </div>
   );
 }
-
-

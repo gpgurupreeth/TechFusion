@@ -47,7 +47,7 @@ export function Logo({ className = "" }: { className?: string }) {
           <line x1="24" y1="10" x2="24" y2="12" stroke="#000000" strokeWidth="1" opacity="0.6" />
         </g>
       </svg>
-      <span className="text-black font-bold text-xl tracking-tight">AI PARLIAMENT</span>
+      <span className="text-[#E8E8F0] font-bold text-xl tracking-tight">AI PARLIAMENT</span>
     </div>
   );
 }

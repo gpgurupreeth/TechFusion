@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { useNavigate } from "react-router-dom";
 import { motion, AnimatePresence } from "framer-motion";
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
@@ -18,6 +19,8 @@ import {
   Scale,
   Loader2,
   RotateCcw,
+  Key,
+  AlertTriangle,
 } from "lucide-react";
 import axios from "axios";
 import type { AgentRole, AgentOpinion } from "@/types/debate";
@@ -35,15 +38,15 @@ const PERSPECTIVE_MAP: Record<string, { label: string; icon: React.ReactNode; ro
 /*  Stance colors (light theme)                                        */
 /* ------------------------------------------------------------------ */
 const STANCE_TEXT: Record<string, string> = {
-  for: "text-emerald-600",
-  against: "text-rose-600",
-  neutral: "text-amber-600",
+  for: "text-emerald-400",
+  against: "text-rose-400",
+  neutral: "text-amber-400",
 };
 
 const STANCE_BG: Record<string, string> = {
-  for: "bg-emerald-100 border-emerald-300",
-  against: "bg-rose-100 border-rose-300",
-  neutral: "bg-amber-100 border-amber-300",
+  for: "bg-emerald-500/10 border-emerald-500/20",
+  against: "bg-rose-500/10 border-rose-500/20",
+  neutral: "bg-amber-500/10 border-amber-500/20",
 };
 
 /* ------------------------------------------------------------------ */
@@ -67,42 +70,42 @@ function DeliberationMessage({
       className={cn(
         "flex gap-4 p-4 rounded-xl border transition-all",
         isLatest
-          ? "bg-white/80 border-[#5266eb]/30 shadow-sm"
-          : "bg-white/40 border-black/10"
+          ? "bg-[#1C1C2E]/80 border-[#6366F1]/30 shadow-sm"
+          : "bg-[#13131F]/40 border-[#2A2A3D]"
       )}
     >
       {/* Avatar */}
-      <div className="shrink-0 w-10 h-10 rounded-full bg-[#f0f0f5] border border-black/10 flex items-center justify-center text-lg">
+      <div className="shrink-0 w-10 h-10 rounded-full bg-[#1C1C2E] border border-[#2A2A3D] flex items-center justify-center text-lg">
         {config.emoji}
       </div>
 
       <div className="flex-1 min-w-0">
         {/* Header */}
         <div className="flex items-center gap-2 mb-1.5">
-          <span className="text-sm font-semibold text-black">
+          <span className="text-sm font-semibold text-[#E8E8F0]">
             {perspective?.label ?? config.label}
           </span>
-          <span className="text-xs text-black/40">→</span>
+          <span className="text-xs text-[#565668]">→</span>
           <span className={cn("text-xs font-medium px-2 py-0.5 rounded-full border", STANCE_BG[opinion.stance], STANCE_TEXT[opinion.stance])}>
             {opinion.stance}
           </span>
           {isLatest && (
-            <span className="flex items-center gap-1 text-[10px] text-[#5266eb] font-medium">
-              <span className="w-1.5 h-1.5 rounded-full bg-[#5266eb] animate-pulse" />
+            <span className="flex items-center gap-1 text-[10px] text-[#6366F1] font-medium">
+              <span className="w-1.5 h-1.5 rounded-full bg-[#6366F1] animate-pulse" />
               Latest
             </span>
           )}
         </div>
 
         {/* Summary */}
-        <p className="text-sm text-black/80 leading-relaxed">{opinion.summary}</p>
+        <p className="text-sm text-[#E8E8F0] leading-relaxed">{opinion.summary}</p>
 
         {/* Arguments */}
         {opinion.arguments.length > 0 && (
           <ul className="mt-2 space-y-1">
             {opinion.arguments.map((arg, i) => (
-              <li key={i} className="flex gap-2 text-xs text-black/60">
-                <span className="text-[#5266eb] font-bold mt-0.5 shrink-0">•</span>
+              <li key={i} className="flex gap-2 text-xs text-[#8888A0]">
+                <span className="text-[#6366F1] font-bold mt-0.5 shrink-0">•</span>
                 <span>{arg}</span>
               </li>
             ))}
@@ -136,30 +139,30 @@ function LiveAgentCard({
       className={cn(
         "rounded-xl border p-4 transition-all duration-300 flex flex-col",
         isActive
-          ? "bg-white border-[#5266eb] shadow-[0_0_16px_rgba(82,102,235,0.12)]"
+          ? "bg-[#13131F] border-[#6366F1] shadow-[0_0_16px_rgba(99,102,241,0.12)]"
           : status === "done"
-          ? "bg-white/70 border-black/10"
-          : "bg-white/30 border-black/5 opacity-60"
+          ? "bg-[#1C1C2E]/70 border-[#2A2A3D]"
+          : "bg-[#13131F]/30 border-[#2A2A3D]/50 opacity-60"
       )}
     >
       {/* Header */}
       <div className="flex items-center gap-2.5 mb-3">
         <div className="relative">
-          <div className="w-9 h-9 rounded-full bg-[#f0f0f5] border border-black/10 flex items-center justify-center text-base">
+          <div className="w-9 h-9 rounded-full bg-[#1C1C2E] border border-[#2A2A3D] flex items-center justify-center text-base">
             {config.emoji}
           </div>
           {isActive && (
             <span className="absolute -top-0.5 -right-0.5 flex h-2.5 w-2.5">
-              <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-[#5266eb] opacity-75" />
-              <span className="relative inline-flex rounded-full h-2.5 w-2.5 bg-[#5266eb]" />
+              <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-[#6366F1] opacity-75" />
+              <span className="relative inline-flex rounded-full h-2.5 w-2.5 bg-[#6366F1]" />
             </span>
           )}
         </div>
         <div>
-          <h4 className="text-sm font-medium text-black leading-tight">
+          <h4 className="text-sm font-medium text-[#E8E8F0] leading-tight">
             {config.label.replace(" Agent", "")}
           </h4>
-          <p className="text-[10px] text-black/50 mt-0.5">
+          <p className="text-[10px] text-[#8888A0] mt-0.5">
             {status === "thinking" ? "Speaking..." : status === "done" ? "Complete" : "Awaiting turn"}
           </p>
         </div>
@@ -175,26 +178,26 @@ function LiveAgentCard({
 
       {/* Content */}
       {isActive && streamingText && (
-        <div className="text-xs text-black/80 leading-relaxed min-h-[48px] bg-[#f5f5fa] p-3 rounded-lg border border-black/5">
+        <div className="text-xs text-[#E8E8F0] leading-relaxed min-h-[48px] bg-[#13131F] p-3 rounded-lg border border-[#2A2A3D]/50">
           {streamingText}
-          <span className="inline-block w-0.5 h-3 bg-[#5266eb] ml-0.5 animate-pulse align-middle" />
+          <span className="inline-block w-0.5 h-3 bg-[#6366F1] ml-0.5 animate-pulse align-middle" />
         </div>
       )}
 
       {opinion && !isActive && (
         <div className="space-y-2">
-          <p className="text-xs text-black/70 leading-relaxed">{opinion.summary}</p>
-          <div className="flex justify-between text-[10px] text-black/50 pt-1 border-t border-black/5">
+          <p className="text-xs text-[#E8E8F0] leading-relaxed">{opinion.summary}</p>
+          <div className="flex justify-between text-[10px] text-[#8888A0] pt-1 border-t border-[#2A2A3D]/50">
             <span>Confidence</span>
-            <span className="font-medium text-black/70">{opinion.confidence}%</span>
+            <span className="font-medium text-[#E8E8F0]">{opinion.confidence}%</span>
           </div>
           <Progress value={opinion.confidence} indicatorClassName={config.progressColor} className="h-1 bg-black/5" />
         </div>
       )}
 
       {status === "idle" && (
-        <div className="h-12 flex items-center justify-center bg-[#f5f5fa] rounded-lg border border-dashed border-black/10">
-          <span className="text-[10px] text-black/30">Awaiting turn...</span>
+        <div className="h-12 flex items-center justify-center bg-[#13131F] rounded-lg border border-dashed border-[#2A2A3D]">
+          <span className="text-[10px] text-[#565668]">Awaiting turn...</span>
         </div>
       )}
     </div>
@@ -273,12 +276,12 @@ function LightDebateGraph({ opinions }: { opinions: AgentOpinion[] }) {
   if (opinions.length === 0) return null;
 
   return (
-    <div className="rounded-xl border border-black/10 bg-white/60 backdrop-blur-md p-5">
+    <div className="rounded-xl border border-[#2A2A3D] bg-[#13131F]/60 backdrop-blur-md p-5">
       <div className="flex items-center justify-between mb-3">
-        <p className="text-xs text-black/50 font-medium uppercase tracking-wider">
+        <p className="text-xs text-[#8888A0] font-medium uppercase tracking-wider">
           Debate Graph
         </p>
-        <span className="text-[10px] text-black/30">Argument influence vectors</span>
+        <span className="text-[10px] text-[#565668]">Argument influence vectors</span>
       </div>
       <svg viewBox={`0 0 ${width} ${height}`} className="w-full" style={{ maxHeight: 300 }}>
         <g>
@@ -302,7 +305,7 @@ function LightDebateGraph({ opinions }: { opinions: AgentOpinion[] }) {
                   key={`e-${i}`}
                   d={`M ${x1} ${y1} Q ${midX + perpX} ${midY + perpY} ${x2} ${y2}`}
                   fill="none"
-                  stroke="#5266eb"
+                  stroke="#6366F1"
                   strokeWidth={1.5}
                   strokeDasharray="4 3"
                   opacity={0.6}
@@ -323,7 +326,7 @@ function LightDebateGraph({ opinions }: { opinions: AgentOpinion[] }) {
                 {node.hasOpinion && !isMod && (
                   <circle r={r + 4} fill="none" stroke={STANCE_COLORS[node.stance]} strokeWidth={1.5} opacity={0.3} />
                 )}
-                <circle r={r} fill={isMod ? "#5266eb" : "#f0f0f5"} stroke={isMod ? "#ededf3" : STANCE_COLORS[node.stance]} strokeWidth={isMod ? 2 : 1.5} />
+                <circle r={r} fill={isMod ? "#6366F1" : "#1C1C2E"} stroke={isMod ? "#818CF8" : STANCE_COLORS[node.stance]} strokeWidth={isMod ? 2 : 1.5} />
                 <text textAnchor="middle" dominantBaseline="central" fontSize={isMod ? "18px" : "15px"} style={{ pointerEvents: "none" }}>
                   {node.emoji}
                 </text>
@@ -365,6 +368,8 @@ export default function DebateLive({ debateId, question, onBack, onNewDebate, mo
   const mockStream = useMockDebateStream(!!mock);
 
   const { status, activeAgent, agentTokens, opinions, verdict, verdictTokens, error } = mock ? mockStream : realStream;
+  const errorType = mock ? null : realStream.errorType;
+  const navigate = useNavigate();
 
   const [fetchedQuestion, setFetchedQuestion] = useState(question);
 
@@ -386,12 +391,7 @@ export default function DebateLive({ debateId, question, onBack, onNewDebate, mo
   const latestOpinions = [...opinions].reverse();
 
   return (
-    <div
-      className="relative w-full min-h-dvh flex flex-col overflow-hidden"
-      style={{
-        background: "linear-gradient(to bottom, #cecbcb 0%, #cecbcb 55%, #9a9a9a 65%, #bebebe 100%)",
-      }}
-    >
+    <div className="relative w-full min-h-dvh flex flex-col overflow-hidden bg-[#0A0A0F]">
       {/* Subtle radial glow */}
       <div
         className="absolute inset-0 pointer-events-none"
@@ -406,7 +406,7 @@ export default function DebateLive({ debateId, question, onBack, onNewDebate, mo
           onClick={onBack}
           whileHover={{ scale: 1.05 }}
           whileTap={{ scale: 0.95 }}
-          className="flex items-center gap-2 px-4 py-2 rounded-full border border-black/20 bg-white/50 backdrop-blur-sm text-black/70 hover:text-black hover:bg-white/70 transition-all text-xs font-medium"
+          className="flex items-center gap-2 px-4 py-2 rounded-full border border-[#2A2A3D] bg-[#13131F]/80 backdrop-blur-sm text-[#8888A0] hover:text-[#E8E8F0] hover:bg-[#1C1C2E] transition-all text-xs font-medium"
         >
           <ArrowLeft className="w-3.5 h-3.5" />
           Back
@@ -417,11 +417,11 @@ export default function DebateLive({ debateId, question, onBack, onNewDebate, mo
       <header className="relative z-10 px-6 pt-6 pb-4 flex items-center justify-between max-w-5xl mx-auto w-full">
         <div />
         <div className="flex items-center gap-2.5">
-          <span className="font-display text-lg font-semibold text-black tracking-wide">
+          <span className="font-display text-lg font-semibold text-[#E8E8F0] tracking-wide">
             AI PARLIAMENT
           </span>
           <div className="h-4 w-px bg-black/20" />
-          <span className="flex items-center gap-1.5 text-xs font-medium text-black/60">
+          <span className="flex items-center gap-1.5 text-xs font-medium text-[#8888A0]">
             Debate:
             <span className="flex items-center gap-1 text-emerald-600">
               LIVE
@@ -444,23 +444,62 @@ export default function DebateLive({ debateId, question, onBack, onNewDebate, mo
           transition={{ delay: 0.1, ...TAB_TRANSITION }}
           className="text-center"
         >
-          <h2 className="text-2xl sm:text-3xl font-display font-semibold text-black leading-snug">
+          <h2 className="text-2xl sm:text-3xl font-display font-semibold text-[#E8E8F0] leading-snug">
             &ldquo;{fetchedQuestion}&rdquo;
           </h2>
         </motion.div>
 
         {/* Error */}
         {error && (
-          <div className="rounded-xl border border-rose-300 bg-rose-50 p-4 text-center">
-            <p className="text-rose-600 text-xs font-medium">{error}</p>
+          <div
+            className={cn(
+              "rounded-xl border p-5 text-center space-y-3",
+              errorType === "rate_limited"
+                ? "border-amber-300 bg-amber-50"
+                : "border-rose-300 bg-rose-50"
+            )}
+          >
+            <div className="flex items-center justify-center gap-2">
+              {errorType === "rate_limited" || errorType === "invalid_key" ? (
+                <AlertTriangle className="h-4 w-4 text-amber-500" />
+              ) : null}
+              <p
+                className={cn(
+                  "text-xs font-medium",
+                  errorType === "rate_limited" ? "text-amber-600" : "text-rose-600"
+                )}
+              >
+                {error}
+              </p>
+            </div>
+            {(errorType === "rate_limited" || errorType === "invalid_key") && (
+              <div className="flex items-center justify-center gap-3">
+                <button
+                  onClick={() => navigate("/settings")}
+                  className="flex items-center gap-1.5 px-4 py-2 rounded-full text-xs font-semibold bg-[#6366F1] text-white hover:bg-[#5558E0] transition-all"
+                >
+                  <Key className="h-3.5 w-3.5" />
+                  Update API Key
+                </button>
+                {errorType === "rate_limited" && (
+                  <button
+                    onClick={onNewDebate}
+                    className="flex items-center gap-1.5 px-4 py-2 rounded-full text-xs font-medium text-[#8888A0] border border-black/20 hover:bg-[#13131F]/50 transition-all"
+                  >
+                    <RotateCcw className="h-3.5 w-3.5" />
+                    Try Again
+                  </button>
+                )}
+              </div>
+            )}
           </div>
         )}
 
         {/* Loading */}
         {status === "pending" && (
           <div className="flex flex-col items-center justify-center py-16 space-y-3">
-            <Loader2 className="h-7 w-7 animate-spin text-[#5266eb]" />
-            <p className="text-xs text-black/50">Assembling parliamentarians...</p>
+            <Loader2 className="h-7 w-7 animate-spin text-[#6366F1]" />
+            <p className="text-xs text-[#8888A0]">Assembling parliamentarians...</p>
           </div>
         )}
 
@@ -472,11 +511,11 @@ export default function DebateLive({ debateId, question, onBack, onNewDebate, mo
             transition={{ delay: 0.2, ...TAB_TRANSITION }}
           >
             <div className="flex items-center gap-3 mb-4">
-              <div className="flex-1 h-px bg-black/10" />
-              <span className="text-xs text-black/40 font-medium uppercase tracking-widest">
+              <div className="flex-1 h-px bg-[#2A2A3D]" />
+              <span className="text-xs text-[#565668] font-medium uppercase tracking-widest">
                 Parliament Perspectives
               </span>
-              <div className="flex-1 h-px bg-black/10" />
+              <div className="flex-1 h-px bg-[#2A2A3D]" />
             </div>
 
             <BentoGrid className="auto-rows-auto grid-cols-3">
@@ -513,11 +552,11 @@ export default function DebateLive({ debateId, question, onBack, onNewDebate, mo
             transition={{ delay: 0.3, ...TAB_TRANSITION }}
           >
             <div className="flex items-center gap-3 mb-4">
-              <div className="flex-1 h-px bg-black/10" />
-              <span className="text-xs text-black/40 font-medium uppercase tracking-widest">
+              <div className="flex-1 h-px bg-[#2A2A3D]" />
+              <span className="text-xs text-[#565668] font-medium uppercase tracking-widest">
                 Live Deliberation
               </span>
-              <div className="flex-1 h-px bg-black/10" />
+              <div className="flex-1 h-px bg-[#2A2A3D]" />
             </div>
 
             <div className="space-y-3">
@@ -564,11 +603,11 @@ export default function DebateLive({ debateId, question, onBack, onNewDebate, mo
             transition={{ delay: 0.4, ...TAB_TRANSITION }}
           >
             <div className="flex items-center gap-3 mb-4">
-              <div className="flex-1 h-px bg-black/10" />
-              <span className="text-xs text-black/40 font-medium uppercase tracking-widest">
+              <div className="flex-1 h-px bg-[#2A2A3D]" />
+              <span className="text-xs text-[#565668] font-medium uppercase tracking-widest">
                 Debate Graph
               </span>
-              <div className="flex-1 h-px bg-black/10" />
+              <div className="flex-1 h-px bg-[#2A2A3D]" />
             </div>
             <LightDebateGraph opinions={opinions} />
           </motion.div>
@@ -582,60 +621,60 @@ export default function DebateLive({ debateId, question, onBack, onNewDebate, mo
             transition={{ delay: 0.45, ...TAB_TRANSITION }}
           >
             <div className="flex items-center gap-3 mb-4">
-              <div className="flex-1 h-px bg-black/10" />
-              <span className="text-xs text-black/40 font-medium uppercase tracking-widest">
+              <div className="flex-1 h-px bg-[#2A2A3D]" />
+              <span className="text-xs text-[#565668] font-medium uppercase tracking-widest">
                 Final Verdict
               </span>
-              <div className="flex-1 h-px bg-black/10" />
+              <div className="flex-1 h-px bg-[#2A2A3D]" />
             </div>
 
-            <div className="rounded-xl bg-white/70 backdrop-blur-md border border-[#5266eb]/30 p-6 sm:p-8 space-y-5">
+            <div className="rounded-xl bg-[#1C1C2E]/70 backdrop-blur-md border border-[#6366F1]/30 p-6 sm:p-8 space-y-5">
               {/* Header */}
-              <div className="flex items-center justify-between border-b border-black/10 pb-4">
+              <div className="flex items-center justify-between border-b border-[#2A2A3D] pb-4">
                 <div className="flex items-center gap-3">
-                  <div className="w-10 h-10 rounded-full bg-[#5266eb] text-white flex items-center justify-center">
+                  <div className="w-10 h-10 rounded-full bg-[#6366F1] text-white flex items-center justify-center">
                     <Scale className="w-5 h-5" />
                   </div>
                   <div>
-                    <h3 className="font-display text-xl font-semibold text-black">
+                    <h3 className="font-display text-xl font-semibold text-[#E8E8F0]">
                       Final Verdict
                     </h3>
-                    <p className="text-xs text-black/50">Synthesized by Moderator</p>
+                    <p className="text-xs text-[#8888A0]">Synthesized by Moderator</p>
                   </div>
                 </div>
-                <span className="px-3 py-1 rounded-full bg-[#5266eb]/10 text-[#5266eb] text-xs font-medium uppercase border border-[#5266eb]/20">
+                <span className="px-3 py-1 rounded-full bg-[#6366F1]/10 text-[#6366F1] text-xs font-medium uppercase border border-[#6366F1]/20">
                   Final Decision
                 </span>
               </div>
 
               {/* Verdict text */}
               {status === "moderating" && (
-                <div className="text-sm text-black/80 leading-relaxed min-h-[60px]">
+                <div className="text-sm text-[#E8E8F0] leading-relaxed min-h-[60px]">
                   {verdictTokens}
-                  <span className="inline-block w-0.5 h-4 bg-[#5266eb] ml-0.5 animate-pulse align-middle" />
+                  <span className="inline-block w-0.5 h-4 bg-[#6366F1] ml-0.5 animate-pulse align-middle" />
                 </div>
               )}
               {status === "completed" && verdict && (
-                <p className="text-sm sm:text-base text-black/80 leading-relaxed">{verdict}</p>
+                <p className="text-sm sm:text-base text-[#E8E8F0] leading-relaxed">{verdict}</p>
               )}
 
               {/* Confidence scores */}
               {status === "completed" && (
-                <div className="space-y-3 pt-4 border-t border-black/10">
-                  <p className="text-xs text-black/40 font-medium uppercase tracking-wider">
+                <div className="space-y-3 pt-4 border-t border-[#2A2A3D]">
+                  <p className="text-xs text-[#565668] font-medium uppercase tracking-wider">
                     Confidence Distribution
                   </p>
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                     {opinions.map((opinion) => {
                       const config = AGENT_CONFIGS[opinion.agent];
                       return (
-                        <div key={opinion.agent} className="space-y-1.5 bg-[#f5f5fa] p-3 rounded-lg border border-black/5">
+                        <div key={opinion.agent} className="space-y-1.5 bg-[#13131F] p-3 rounded-lg border border-[#2A2A3D]/50">
                           <div className="flex justify-between text-xs">
-                            <span className="text-black flex items-center gap-1.5">
+                            <span className="text-[#E8E8F0] flex items-center gap-1.5">
                               <span>{config.emoji}</span>
                               <span className="font-medium">{config.label.replace(" Agent", "")}</span>
                             </span>
-                            <span className="text-black/50">{opinion.confidence}%</span>
+                            <span className="text-[#8888A0]">{opinion.confidence}%</span>
                           </div>
                           <Progress value={opinion.confidence} className="h-1 bg-black/5" indicatorClassName={config.progressColor} />
                         </div>
@@ -658,7 +697,7 @@ export default function DebateLive({ debateId, question, onBack, onNewDebate, mo
           >
             <Button
               onClick={onNewDebate}
-              className="rounded-full px-8 py-3 text-sm font-semibold flex items-center gap-2.5 bg-[#5266eb] text-white hover:bg-[#4355d6] shadow-[0_0_24px_rgba(82,102,235,0.35)] transition-all duration-200 active:scale-[0.97]"
+              className="rounded-full px-8 py-3 text-sm font-semibold flex items-center gap-2.5 bg-[#6366F1] text-white hover:bg-[#5558E0] shadow-[0_0_24px_rgba(99,102,241,0.3)] transition-all duration-200 active:scale-[0.97]"
             >
               <RotateCcw className="h-4 w-4" />
               <span>New Debate</span>

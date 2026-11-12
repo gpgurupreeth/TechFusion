@@ -1,6 +1,8 @@
 import { useEffect, useRef, useState, useCallback } from "react";
 import type { StreamEvent, AgentOpinion, AgentRole, DebateStatus } from "@/types/debate";
 
+type ErrorType = "rate_limited" | "invalid_key" | "general" | null;
+
 interface DebateStreamState {
   status: DebateStatus;
   activeAgent: AgentRole | null;
@@ -9,22 +11,31 @@ interface DebateStreamState {
   verdict: string;
   verdictTokens: string;
   error: string | null;
+  errorType: ErrorType;
   isConnected: boolean;
 }
 
+const INITIAL_STATE: DebateStreamState = {
+  status: "pending",
+  activeAgent: null,
+  agentTokens: {},
+  opinions: [],
+  verdict: "",
+  verdictTokens: "",
+  error: null,
+  errorType: null,
+  isConnected: false,
+};
+
 export function useDebateStream(debateId: string | null) {
-  const [state, setState] = useState<DebateStreamState>({
-    status: "pending",
-    activeAgent: null,
-    agentTokens: {},
-    opinions: [],
-    verdict: "",
-    verdictTokens: "",
-    error: null,
-    isConnected: false,
-  });
+  const [state, setState] = useState<DebateStreamState>(INITIAL_STATE);
 
   const eventSourceRef = useRef<EventSource | null>(null);
+
+  // Reset state when debateId changes
+  useEffect(() => {
+    setState(INITIAL_STATE);
+  }, [debateId]);
 
   const connect = useCallback(() => {
     if (!debateId) return;
@@ -99,6 +110,7 @@ export function useDebateStream(debateId: string | null) {
               ...prev,
               status: "failed",
               error: parsed.data as string,
+              errorType: (parsed.error_type as ErrorType) ?? "general",
               isConnected: false,
             };
 
@@ -118,6 +130,7 @@ export function useDebateStream(debateId: string | null) {
           ...prev,
           isConnected: false,
           error: "Connection lost. Please refresh.",
+          errorType: "general",
         };
       });
       es.close();
